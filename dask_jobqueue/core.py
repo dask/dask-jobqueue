@@ -77,6 +77,10 @@ job_parameters = """
         Section to use from jobqueue.yaml configuration file.
     name : str
         Name of Dask worker.  This is typically set by the Cluster
+    job_id_regexp : str
+        Regular expression used to parse the job ID from the submission command
+        output. Must contain a ``job_id`` named group (e.g. ``r"(?P<job_id>\\d+)"``).
+        Defaults to the class-level ``job_id_regexp`` attribute.
 """.strip()
 
 
@@ -187,6 +191,7 @@ class Job(ProcessInterface, abc.ABC):
         python=None,
         job_name=None,
         config_name=None,
+        job_id_regexp=None,
     ):
         self.scheduler = scheduler
         self.job_id = None
@@ -323,6 +328,12 @@ class Job(ProcessInterface, abc.ABC):
             )
         if shebang is None:
             shebang = dask.config.get("jobqueue.%s.shebang" % self.config_name)
+        if job_id_regexp is None:
+            job_id_regexp = dask.config.get(
+                "jobqueue.%s.job-id-regexp" % self.config_name, None
+            )
+        if job_id_regexp is not None:
+            self.job_id_regexp = job_id_regexp
 
         # This attribute should be set in the derived class
         self.job_header = None

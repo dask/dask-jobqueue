@@ -130,6 +130,10 @@ problems are the following:
 
 - The submit command output is not the same as the one expected by dask-jobqueue.
   We use submit command stdout to parse the job_id corresponding to the
-  launched group of worker. If the parsing fails, then dask-jobqueue won't work
-  as expected and may throw exceptions. You can have a look at the parsing
-  function ``JobQueueCluster._job_id_from_submit_output``.
+  launched group of worker. If the parsing fails (for example when a wrapper
+  script prints extra lines or numbers before the job ID), you can customize the
+  regular expression via ``job_id_regexp`` (as a cluster keyword argument, in
+  ``jobqueue.yaml`` under ``jobqueue.<cluster>.job-id-regexp``, or via an
+  environment variable such as ``DASK_JOBQUEUE__PBS__JOB_ID_REGEXP``) with a
+  ``(?P<job_id>...)`` named group. You can also inspect
+  ``Job._job_id_from_submit_output``.

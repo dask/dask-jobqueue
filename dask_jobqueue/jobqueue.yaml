@@ -29,6 +29,7 @@ jobqueue:
     job-extra-directives: []
     job-directives-skip: []
     log-directory: null
+    job-id-regexp: null
     memory-per-core-property-name: null
 
     # Scheduler options
@@ -64,6 +65,7 @@ jobqueue:
     job-extra-directives: []
     job-directives-skip: []
     log-directory: null
+    job-id-regexp: null
 
     # Scheduler options
     scheduler-options: {}
@@ -97,6 +99,7 @@ jobqueue:
     job-extra-directives: []
     job-directives-skip: []
     log-directory: null
+    job-id-regexp: null
     resource-spec: null
 
     # Scheduler options
@@ -133,6 +136,7 @@ jobqueue:
     job-extra-directives: []
     job-directives-skip: []
     log-directory: null
+    job-id-regexp: null
 
     # Scheduler options
     scheduler-options: {}
@@ -167,6 +171,7 @@ jobqueue:
     job-extra-directives: []
     job-directives-skip: []
     log-directory: null
+    job-id-regexp: null
 
     # Scheduler options
     scheduler-options: {}
@@ -202,6 +207,7 @@ jobqueue:
     job-extra-directives: []
     job-directives-skip: []
     log-directory: null
+    job-id-regexp: null
     lsf-units: null
     use-stdin: True             # (bool) How jobs are launched, i.e. 'bsub jobscript.sh' or 'bsub < jobscript.sh'
 
@@ -236,6 +242,7 @@ jobqueue:
     submit-command-extra: []    # Extra condor_submit arguments
     cancel-command-extra: []    # Extra condor_rm arguments
     log-directory: null
+    job-id-regexp: null
     shebang: "#!/usr/bin/env condor_submit"
 
     # Scheduler options
@@ -264,6 +271,7 @@ jobqueue:
     job-extra-directives: []
     job-directives-skip: []
     log-directory: null
+    job-id-regexp: null
 
     # Scheduler options
     scheduler-options: {}
