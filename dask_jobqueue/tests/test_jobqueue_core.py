@@ -17,8 +17,10 @@ from dask_jobqueue import (
     HTCondorCluster,
 )
 from dask_jobqueue.core import Job
+from dask_jobqueue.htcondor import HTCondorJob
 from dask_jobqueue.local import LocalCluster
-
+from dask_jobqueue.oar import OARJob
+from dask_jobqueue.pbs import PBSCluster, PBSJob
 from dask_jobqueue.sge import SGEJob
 
 
@@ -161,6 +163,62 @@ def test_job_id_error_handling(job_cls):
         return_string = "Job <12345> submitted to <normal>."
         job.job_id_regexp = r"(\d+)"
         job._job_id_from_submit_output(return_string)
+
+
+def test_job_id_regexp_configurable():
+    # https://github.com/dask/dask-jobqueue/issues/699
+    wrapped_output = (
+        "Wrapper v2.4: initializing environment (step 1 of 3)\n"
+        "Allocated project 99\n"
+        "654321.admin01\n"
+    )
+    custom_regexp = r"(?P<job_id>\d+)\.admin01"
+
+    # Default regexp matches the first number in the wrapper preamble
+    default_job = PBSJob(cores=1, memory="1GB")
+    assert default_job.job_id_regexp == Job.job_id_regexp
+    assert default_job._job_id_from_submit_output(wrapped_output) == "2"
+
+    # Explicit kwarg on Job and Cluster overrides the default
+    custom_job = PBSJob(cores=1, memory="1GB", job_id_regexp=custom_regexp)
+    assert custom_job._job_id_from_submit_output(wrapped_output) == "654321"
+
+    with PBSCluster(cores=1, memory="1GB", job_id_regexp=custom_regexp) as cluster:
+        assert cluster._dummy_job._job_id_from_submit_output(wrapped_output) == "654321"
+
+    # Configurable via dask.config (jobqueue.<cluster>.job-id-regexp) without code changes
+    with dask.config.set({"jobqueue.pbs.job-id-regexp": custom_regexp}):
+        cfg_job = PBSJob(cores=1, memory="1GB")
+        assert cfg_job._job_id_from_submit_output(wrapped_output) == "654321"
+
+        # Explicit kwarg takes precedence over config
+        override_job = PBSJob(
+            cores=1, memory="1GB", job_id_regexp=r"project (?P<job_id>\d+)"
+        )
+        assert override_job._job_id_from_submit_output(wrapped_output) == "99"
+
+    # Subclass default regexes (e.g. OARJob, HTCondorJob) remain preserved when unset
+    oar_job = OARJob(cores=1, memory="1GB")
+    assert oar_job.job_id_regexp == OARJob.job_id_regexp
+    assert oar_job._job_id_from_submit_output("OAR_JOB_ID=777\n") == "777"
+
+    condor_job = HTCondorJob(cores=1, memory="1GB", disk="1GB")
+    assert (
+        condor_job._job_id_from_submit_output("1 job(s) submitted to cluster 42.")
+        == "42.0"
+    )
+    custom_condor = HTCondorJob(
+        cores=1,
+        memory="1GB",
+        disk="1GB",
+        job_id_regexp=r"custom id (?P<job_id>\d+\.\d+)",
+    )
+    assert custom_condor._job_id_from_submit_output("custom id 42.7") == "42.7"
+
+    # Missing named group in custom regexp still surfaces clear ValueError
+    bad_job = PBSJob(cores=1, memory="1GB", job_id_regexp=r"(\d+)\.admin01")
+    with pytest.raises(ValueError, match="You need to use a 'job_id' named group"):
+        bad_job._job_id_from_submit_output(wrapped_output)
 
 
 def test_log_directory(Cluster, tmpdir):

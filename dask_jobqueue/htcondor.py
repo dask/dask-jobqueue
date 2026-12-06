@@ -137,6 +137,8 @@ Queue
         }
 
     def _job_id_from_submit_output(self, out):
+        if self.job_id_regexp != type(self).job_id_regexp:
+            return super()._job_id_from_submit_output(out)
         cluster_id_regexp = r"submitted to cluster (\d+)"
         match = re.search(cluster_id_regexp, out)
         if match is None:
