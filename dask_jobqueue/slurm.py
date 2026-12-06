@@ -228,11 +228,17 @@ class SLURMRunner(BaseRunner):
         scheduler_file = Path(scheduler_file)
 
         if isinstance(kwargs.get("scheduler_options"), dict):
-            kwargs["scheduler_options"]["scheduler_file"] = scheduler_file
+            kwargs["scheduler_options"] = {
+                **kwargs["scheduler_options"],
+                "scheduler_file": scheduler_file,
+            }
         else:
             kwargs["scheduler_options"] = {"scheduler_file": scheduler_file}
         if isinstance(kwargs.get("worker_options"), dict):
-            kwargs["worker_options"]["scheduler_file"] = scheduler_file
+            kwargs["worker_options"] = {
+                **kwargs["worker_options"],
+                "scheduler_file": scheduler_file,
+            }
         else:
             kwargs["worker_options"] = {"scheduler_file": scheduler_file}
 

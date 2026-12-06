@@ -60,6 +60,7 @@ class BaseRunner(SyncMethodMixin):
         client: bool = True,
         asynchronous: bool = False,
         loop: asyncio.BaseEventLoop = None,
+        **kwargs,
     ):
         # Close gracefully when receiving a SIGINT
         # We use SIGINT to shut down because the scheduler and worker hang
@@ -73,13 +74,17 @@ class BaseRunner(SyncMethodMixin):
         self.client = client
         if self.client and not self.scheduler:
             raise RuntimeError("Cannot run client code without a scheduler.")
-        self.scheduler_options = (
-            scheduler_options if scheduler_options is not None else {}
-        )
+        self.scheduler_options = {
+            **kwargs,
+            **(scheduler_options if scheduler_options is not None else {}),
+        }
         self.worker_class = (
             Worker if worker_class is None else import_term(worker_class)
         )
-        self.worker_options = worker_options if worker_options is not None else {}
+        self.worker_options = {
+            **kwargs,
+            **(worker_options if worker_options is not None else {}),
+        }
         self.role = None
         self.__asynchronous = asynchronous
         self._loop_runner = LoopRunner(loop=loop, asynchronous=asynchronous)
