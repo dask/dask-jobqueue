@@ -30,3 +30,12 @@ variable to decide what role reach process should play and uses the shared files
             assert client.submit(lambda x: x + 1, 20, workers=2).result() == 21
 
     # When process ID 1 exits the SLURMRunner context manager it sends a graceful shutdown to the Dask processes.
+
+Extra keyword arguments passed to a runner (for example ``interface="ib0"`` or ``protocol="ucx"``)
+are forwarded to both ``scheduler_options`` and ``worker_options``. Any key explicitly set inside
+``scheduler_options`` or ``worker_options`` takes precedence over the shared keyword argument:
+
+.. code-block:: python
+
+    with SLURMRunner(interface="ib0") as runner:
+        ...
