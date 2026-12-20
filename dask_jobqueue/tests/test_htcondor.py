@@ -159,3 +159,10 @@ def test_config_name_htcondor_takes_custom_config():
     with dask.config.set({"jobqueue.htcondor-config-name": conf}):
         with HTCondorCluster(config_name="htcondor-config-name") as cluster:
             assert cluster.job_name == "myname"
+
+
+def test_job_directives_skip_absent_key():
+    job = HTCondorCluster.job_cls(
+        cores=1, memory="1GB", disk="1GB", job_directives_skip=["NotThere"]
+    )
+    assert "RequestCpus" in job.job_header_dict
