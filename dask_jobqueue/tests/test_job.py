@@ -63,6 +63,18 @@ async def test_cluster(EnvSpecificCluster):
 
 
 @pytest.mark.asyncio
+async def test_closed_jobs_have_closed_status(EnvSpecificCluster):
+    job_cls = EnvSpecificCluster.job_cls
+    async with JobQueueCluster(
+        1, cores=1, memory="1GB", job_cls=job_cls, asynchronous=True, name="foo"
+    ) as cluster:
+        # The cluster checks the status of all jobs that still exist when it closes
+        jobs = list(cluster.workers.values())
+        assert jobs
+    assert all(job.status == Status.closed for job in jobs)
+
+
+@pytest.mark.asyncio
 async def test_adapt(EnvSpecificCluster):
     job_cls = EnvSpecificCluster.job_cls
     async with JobQueueCluster(
