@@ -466,6 +466,7 @@ class Job(ProcessInterface, abc.ABC):
     async def close(self):
         logger.debug("Stopping worker: %s job: %s", self.name, self.job_id)
         await self._close_job(self.job_id, self.cancel_command)
+        await super().close()
 
     @classmethod
     async def _close_job(cls, job_id, cancel_command):
