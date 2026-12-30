@@ -1,6 +1,5 @@
 import asyncio
 from contextlib import suppress
-from time import time
 
 import pytest
 
@@ -17,10 +16,9 @@ async def test_runner():
         with suppress(SystemExit):
             async with AsyncRunner(commworld, asynchronous=True) as runner:
                 async with Client(runner, asynchronous=True) as c:
-                    start = time()
-                    while len(c.scheduler_info()["workers"]) != 2:
-                        assert time() < start + 10
-                        await asyncio.sleep(0.2)
+                    await c.wait_for_workers(2, timeout=10)
+                    info = await c.scheduler.identity()
+                    assert len(info["workers"]) == 2
 
                     assert await c.submit(lambda x: x + 1, 10).result() == 11
                     assert await c.submit(lambda x: x + 1, 20).result() == 21
