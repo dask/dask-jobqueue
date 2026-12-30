@@ -263,10 +263,14 @@ class SLURMRunner(BaseRunner):
         return
 
     async def get_scheduler_address(self) -> str:
-        while not self.scheduler_file or not self.scheduler_file.exists():
-            await asyncio.sleep(0.2)
-        cfg = json.loads(self.scheduler_file.read_text())
-        return cfg["address"]
+        # The scheduler creates the file before it finishes writing the JSON.
+        while True:
+            try:
+                cfg = json.loads(self.scheduler_file.read_text())
+            except (FileNotFoundError, json.JSONDecodeError):
+                await asyncio.sleep(0.2)
+            else:
+                return cfg["address"]
 
     async def get_worker_name(self) -> str:
         return self.proc_id

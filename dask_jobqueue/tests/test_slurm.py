@@ -1,3 +1,4 @@
+import asyncio
 import os
 import subprocess
 import sys
@@ -10,7 +11,7 @@ import dask
 from dask.utils import format_bytes, parse_bytes
 
 from dask_jobqueue import SLURMCluster
-from dask_jobqueue.slurm import slurm_format_bytes_ceil
+from dask_jobqueue.slurm import SLURMRunner, slurm_format_bytes_ceil
 
 from . import QUEUE_WAIT
 
@@ -340,6 +341,22 @@ def test_deprecation_project():
     )
     job_script = job.job_script()
     assert "project" in job_script
+
+
+@pytest.mark.asyncio
+async def test_slurm_runner_waits_for_complete_scheduler_file(monkeypatch, tmp_path):
+    monkeypatch.setenv("SLURM_PROCID", "1")
+    monkeypatch.setenv("SLURM_NTASKS", "3")
+    monkeypatch.setenv("SLURM_JOB_ID", "123")
+    path = tmp_path / "scheduler.json"
+    runner = SLURMRunner(scheduler_file=str(path), asynchronous=True)
+
+    path.write_text('{"address":')
+    read = asyncio.create_task(runner.get_scheduler_address())
+    await asyncio.sleep(0)  # Let the client read the incomplete file.
+    path.write_text('{"address": "tcp://scheduler:8786"}')
+    address = await asyncio.wait_for(read, timeout=5)
+    assert address == "tcp://scheduler:8786"
 
 
 @pytest.mark.env("slurm")
